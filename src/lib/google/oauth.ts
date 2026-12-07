@@ -86,19 +86,28 @@ export async function getAuthorizedOAuthClient(userId: string) {
   });
 
   client.on("tokens", async (tokens) => {
-    await db.googleAccount.update({
-      where: { id: account.id },
-      data: {
-        encryptedAccessToken:
-          encryptSecret(tokens.access_token) ?? account.encryptedAccessToken,
-        encryptedRefreshToken:
-          encryptSecret(tokens.refresh_token) ?? account.encryptedRefreshToken,
-        tokenExpiry: tokens.expiry_date
-          ? new Date(tokens.expiry_date)
-          : account.tokenExpiry,
-        scopes: tokens.scope ?? account.scopes,
-      },
-    });
+    // Nothing awaits an event listener, so a failed save must be handled here
+    // rather than surfacing as an unhandled rejection.
+    try {
+      await db.googleAccount.update({
+        where: { id: account.id },
+        data: {
+          encryptedAccessToken:
+            encryptSecret(tokens.access_token) ?? account.encryptedAccessToken,
+          encryptedRefreshToken:
+            encryptSecret(tokens.refresh_token) ?? account.encryptedRefreshToken,
+          tokenExpiry: tokens.expiry_date
+            ? new Date(tokens.expiry_date)
+            : account.tokenExpiry,
+          scopes: tokens.scope ?? account.scopes,
+        },
+      });
+    } catch (error) {
+      console.error(
+        "Could not save refreshed Google tokens",
+        error instanceof Error ? error.message : "unknown error",
+      );
+    }
   });
 
   return { client, account };
