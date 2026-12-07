@@ -38,9 +38,12 @@ vi.mock("../../prisma/seed", () => ({
   seedSamplePortfolio: mocks.seedSamplePortfolio,
 }));
 
+import { signDemoUserId } from "@/lib/demo-cookie";
 import { getCurrentUser } from "@/lib/session";
 
 const originalEnv = process.env;
+const AUTH_SECRET = "test-secret-with-at-least-32-characters";
+const SANDBOX_ID = "3f0c1d52-6a57-4c0e-9a55-0d6c2a1b7e11";
 
 describe("session user resolution (clerk mode)", () => {
   beforeEach(() => {
@@ -159,6 +162,7 @@ describe("demo sandbox resolution (alpha mode)", () => {
       ...originalEnv,
       DATABASE_URL: "file:./prisma/dev.db",
       AUTH_MODE: "alpha",
+      AUTH_SECRET,
       APP_URL: "http://localhost:3000",
       GOOGLE_MODE: "local",
       GOOGLE_REDIRECT_URI: "http://localhost:3000/api/google/callback",
@@ -171,22 +175,26 @@ describe("demo sandbox resolution (alpha mode)", () => {
   });
 
   it("returns the existing sandbox when the demo cookie maps to a user", async () => {
-    const sandbox = { id: "demo-123", email: null, name: "Monty Banks" };
-    mocks.cookieGet.mockReturnValue({ value: "demo-123" });
+    const sandbox = { id: SANDBOX_ID, email: null, name: "Monty Banks" };
+    mocks.cookieGet.mockReturnValue({
+      value: await signDemoUserId(SANDBOX_ID, AUTH_SECRET),
+    });
     mocks.fakeDb.user.findUnique.mockResolvedValue(sandbox);
 
     await expect(getCurrentUser()).resolves.toEqual(sandbox);
 
     expect(mocks.fakeDb.user.findUnique).toHaveBeenCalledWith({
-      where: { id: "demo-123" },
+      where: { id: SANDBOX_ID },
     });
     expect(mocks.fakeDb.user.create).not.toHaveBeenCalled();
     expect(mocks.seedSamplePortfolio).not.toHaveBeenCalled();
   });
 
   it("creates a sandbox and clones the portfolio on first visit", async () => {
-    const sandbox = { id: "demo-new", email: null, name: "Monty Banks" };
-    mocks.cookieGet.mockReturnValue({ value: "demo-new" });
+    const sandbox = { id: SANDBOX_ID, email: null, name: "Monty Banks" };
+    mocks.cookieGet.mockReturnValue({
+      value: await signDemoUserId(SANDBOX_ID, AUTH_SECRET),
+    });
     mocks.fakeDb.user.findUnique.mockResolvedValue(null);
     mocks.fakeDb.user.create.mockResolvedValue(sandbox);
     mocks.fakeDb.propertyIndex.count.mockResolvedValue(0);
@@ -194,12 +202,49 @@ describe("demo sandbox resolution (alpha mode)", () => {
     await expect(getCurrentUser()).resolves.toEqual(sandbox);
 
     expect(mocks.fakeDb.user.create).toHaveBeenCalledWith({
-      data: { id: "demo-new", name: "Monty Banks" },
+      data: { id: SANDBOX_ID, name: "Monty Banks" },
     });
     expect(mocks.seedSamplePortfolio).toHaveBeenCalledWith(
       mocks.fakeDb,
-      "demo-new",
+      SANDBOX_ID,
     );
+  });
+
+  it.each([
+    ["an unsigned id", SANDBOX_ID],
+    ["a bad signature", `${SANDBOX_ID}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`],
+  ])("ignores a demo cookie with %s and uses the shared user", async (_label, value) => {
+    const shared = {
+      id: "shared",
+      email: "alpha-user@example.com",
+      name: "Monty Banks",
+    };
+    mocks.cookieGet.mockReturnValue({ value });
+    mocks.fakeDb.user.upsert.mockResolvedValue(shared);
+    mocks.fakeDb.propertyIndex.count.mockResolvedValue(6);
+
+    await expect(getCurrentUser()).resolves.toEqual(shared);
+
+    expect(mocks.fakeDb.user.findUnique).not.toHaveBeenCalled();
+    expect(mocks.fakeDb.user.create).not.toHaveBeenCalled();
+  });
+
+  it("ignores a correctly signed cookie when AUTH_SECRET is not configured", async () => {
+    const shared = {
+      id: "shared",
+      email: "alpha-user@example.com",
+      name: "Monty Banks",
+    };
+    mocks.cookieGet.mockReturnValue({
+      value: await signDemoUserId(SANDBOX_ID, AUTH_SECRET),
+    });
+    process.env.AUTH_SECRET = "";
+    mocks.fakeDb.user.upsert.mockResolvedValue(shared);
+    mocks.fakeDb.propertyIndex.count.mockResolvedValue(6);
+
+    await expect(getCurrentUser()).resolves.toEqual(shared);
+
+    expect(mocks.fakeDb.user.findUnique).not.toHaveBeenCalled();
   });
 
   it("falls back to the shared user when no demo cookie is present", async () => {
