@@ -13,6 +13,7 @@ const DOWNLOADABLE_TEXT_MIME_TYPES = new Set([
 ]);
 
 const DEFAULT_MAX_EXTRACT_LENGTH = 1_200;
+const TEXT_EXTRACT_CONCURRENCY = 5;
 
 export function supportsDriveTextExtraction(mimeType: string): boolean {
   return mimeType === GOOGLE_DOC_MIME_TYPE || DOWNLOADABLE_TEXT_MIME_TYPES.has(mimeType);
@@ -66,26 +67,41 @@ export async function extractTextForDriveRows<T extends DriveRowWithTextExtract>
   const filesById = new Map(files.map((file) => [file.id, file]));
   let textExtracted = 0;
   let textExtractFailed = 0;
-  const rowsWithText: T[] = [];
+  const rowsWithText = new Array<T>(rows.length);
+  let nextIndex = 0;
 
-  for (const row of rows) {
-    const file = filesById.get(row.googleFileId);
-    let textExtract = row.textExtract;
+  // A few workers pull rows off a shared cursor, so exports overlap without
+  // ever exceeding TEXT_EXTRACT_CONCURRENCY requests in flight.
+  async function worker() {
+    while (nextIndex < rows.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      const row = rows[index];
+      const file = filesById.get(row.googleFileId);
+      let textExtract = row.textExtract;
 
-    if (file) {
-      try {
-        textExtract = await extractDriveFileText(adapter, file);
-        if (textExtract) {
-          textExtracted += 1;
+      if (file) {
+        try {
+          textExtract = await extractDriveFileText(adapter, file);
+          if (textExtract) {
+            textExtracted += 1;
+          }
+        } catch {
+          textExtractFailed += 1;
+          textExtract = "";
         }
-      } catch {
-        textExtractFailed += 1;
-        textExtract = "";
       }
-    }
 
-    rowsWithText.push({ ...row, textExtract } as T);
+      rowsWithText[index] = { ...row, textExtract } as T;
+    }
   }
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(TEXT_EXTRACT_CONCURRENCY, rows.length) },
+      worker,
+    ),
+  );
 
   return {
     rows: rowsWithText,
