@@ -116,6 +116,15 @@ describe("Google workspace diagnostics", () => {
     expect(GOOGLE_SCOPES).not.toContain("https://mail.google.com/");
   });
 
+  it("does not request the broad Google Docs scope", () => {
+    expect(buildGoogleScopes()).toContain(
+      "https://www.googleapis.com/auth/drive.file",
+    );
+    expect(buildGoogleScopes({ includeOptionalDiagnostics: true })).not.toContain(
+      "https://www.googleapis.com/auth/documents",
+    );
+  });
+
   it("can request Gmail metadata diagnostics without requesting Gmail body scopes", () => {
     const diagnosticScopes = buildGoogleScopes({
       includeOptionalDiagnostics: true,
