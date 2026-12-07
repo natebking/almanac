@@ -5,6 +5,7 @@ import {
   createGoogleOAuthState,
   GOOGLE_OAUTH_STATE_COOKIE,
 } from "@/lib/google/oauth";
+import { getAlphaUser } from "@/lib/session";
 
 export async function GET(request: Request) {
   const env = getEnv();
@@ -24,6 +25,9 @@ export async function GET(request: Request) {
       new URL("/settings/google?google=missing-config", request.url),
     );
   }
+
+  // Only a resolved, allowed user may start a real Google connection.
+  await getAlphaUser();
 
   const state = createGoogleOAuthState();
   const response = NextResponse.redirect(createGoogleAuthUrl(state));
