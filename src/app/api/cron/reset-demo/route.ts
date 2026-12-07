@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createSeedClient } from "../../../../../prisma/seed";
 
 export const dynamic = "force-dynamic";
@@ -25,9 +26,14 @@ export async function GET(request: Request) {
   }
 
   // Vercel Cron attaches `Authorization: Bearer <CRON_SECRET>` when CRON_SECRET
-  // is configured, so external callers cannot trigger the GC.
+  // is configured, so external callers cannot trigger the GC. Without a
+  // configured secret nobody can be authorized, so the route refuses to run.
   const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret) {
+    console.error("Demo sandbox GC refused: CRON_SECRET is not set.");
+    return new Response("Unauthorized", { status: 401 });
+  }
+  if (!isAuthorizedCronRequest(request.headers.get("authorization"), secret)) {
     return new Response("Unauthorized", { status: 401 });
   }
 
@@ -63,4 +69,11 @@ export async function GET(request: Request) {
   } finally {
     await prisma.$disconnect();
   }
+}
+
+function isAuthorizedCronRequest(header: string | null, secret: string): boolean {
+  const actual = Buffer.from(header ?? "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
