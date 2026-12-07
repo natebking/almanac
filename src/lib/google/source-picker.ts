@@ -53,6 +53,6 @@ export function filterSourceCandidates(
     });
 }
 
-function escapeDriveQueryValue(value: string): string {
+export function escapeDriveQueryValue(value: string): string {
   return value.replaceAll("\\", "\\\\").replaceAll("'", "\\'");
 }

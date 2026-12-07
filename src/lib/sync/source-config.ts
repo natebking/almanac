@@ -1,6 +1,10 @@
 import { getDb } from "@/lib/db";
 import type { AppEnv } from "@/lib/env";
-import { extractDriveFolderId, extractGoogleSpreadsheetId } from "@/lib/google/ids";
+import {
+  extractDriveFolderId,
+  extractGoogleSpreadsheetId,
+  isGoogleFileId,
+} from "@/lib/google/ids";
 
 export type SourceConfigInput = {
   spreadsheetInput: string;
@@ -93,6 +97,10 @@ export function parseSinglePortfolioSourceConfig(
 
   if (!googleFileId) {
     throw new SourceConfigError("Google file ID is required.", "google-file");
+  }
+
+  if (!isGoogleFileId(googleFileId)) {
+    throw new SourceConfigError("Google file ID is not valid.", "google-file");
   }
 
   if (!name) {

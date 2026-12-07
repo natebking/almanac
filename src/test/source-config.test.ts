@@ -127,6 +127,31 @@ describe("portfolio source config", () => {
       sheetName: "Rentals",
     });
   });
+
+  it.each([
+    ["a quote that would break out of a Drive query", "abc' or name contains 'x"],
+    ["a path segment", "../../folders/other"],
+    ["whitespace inside the id", "sheet 12345678901234567890"],
+    ["a URL instead of an id", "https://drive.google.com/drive/folders/abc"],
+  ])("rejects a selected Google file id containing %s", (_label, googleFileId) => {
+    expect(() =>
+      parseSinglePortfolioSourceConfig({
+        kind: "drive-root",
+        googleFileId,
+        name: "Drive Root",
+      }),
+    ).toThrow("Google file ID is not valid.");
+  });
+
+  it("accepts the short sample ids used by local mode", () => {
+    expect(
+      parseSinglePortfolioSourceConfig({
+        kind: "drive-root",
+        googleFileId: "sample-drive-root",
+        name: "Drive Root",
+      }).googleFileId,
+    ).toBe("sample-drive-root");
+  });
 });
 
 function source(overrides: {
