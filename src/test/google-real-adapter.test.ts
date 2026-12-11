@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   docs: vi.fn(),
   filesExport: vi.fn(),
   filesGet: vi.fn(),
+  filesList: vi.fn(),
 }));
 
 vi.mock("googleapis", () => ({
@@ -71,5 +72,25 @@ describe("RealGoogleWorkspaceAdapter", () => {
       },
     );
     expect(result).toBe("# Loch Lomand\n\nClear Air HVAC replaced filters.");
+  });
+
+  it("escapes the folder id when listing a Drive folder", async () => {
+    mocks.drive.mockReturnValue({
+      files: {
+        list: mocks.filesList,
+      },
+    });
+    mocks.filesList.mockResolvedValue({ data: { files: [] } });
+
+    const adapter = new RealGoogleWorkspaceAdapter({} as never);
+    await adapter.listDriveFiles({ folderId: "folder_12345678901234567890" });
+    await adapter.listDriveFiles({ folderId: "x' or name contains 'lease" });
+
+    expect(mocks.filesList.mock.calls[0][0].q).toBe(
+      "'folder_12345678901234567890' in parents and trashed = false",
+    );
+    expect(mocks.filesList.mock.calls[1][0].q).toBe(
+      "'x\\' or name contains \\'lease' in parents and trashed = false",
+    );
   });
 });

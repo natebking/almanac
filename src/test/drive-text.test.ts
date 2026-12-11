@@ -140,4 +140,39 @@ describe("drive text extraction helpers", () => {
     expect(result.textExtracted).toBe(1);
     expect(result.textExtractFailed).toBe(1);
   });
+
+  it("limits how many Drive exports run at once and keeps row order", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const exportDriveFileText = vi.fn(async (input: { fileId: string }) => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight -= 1;
+      return `text for ${input.fileId}`;
+    });
+    const adapter = { ...baseAdapter, exportDriveFileText };
+    const rows = Array.from({ length: 23 }, (_, index) => ({
+      googleFileId: `doc_${index}`,
+      textExtract: "",
+    }));
+    const files = rows.map((row) => ({
+      id: row.googleFileId,
+      name: row.googleFileId,
+      mimeType: GOOGLE_DOC_MIME_TYPE,
+      webViewLink: "",
+      modifiedTime: null,
+    }));
+
+    const result = await extractTextForDriveRows(adapter, rows, files);
+
+    expect(exportDriveFileText).toHaveBeenCalledTimes(23);
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(5);
+    expect(result.rows.map((row) => row.textExtract)).toEqual(
+      rows.map((row) => `text for ${row.googleFileId}`),
+    );
+    expect(result.textExtracted).toBe(23);
+    expect(result.textExtractFailed).toBe(0);
+  });
 });

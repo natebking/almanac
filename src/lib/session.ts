@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
-import { DEMO_USER_COOKIE } from "@/lib/demo-cookie";
+import { DEMO_USER_COOKIE, verifyDemoUserCookie } from "@/lib/demo-cookie";
 import { getEnv, isAllowedUserEmail } from "@/lib/env";
 import { seedSamplePortfolio } from "../../prisma/seed";
 
@@ -83,7 +83,12 @@ async function ensurePortfolio(
 async function readDemoUserId(): Promise<string | null> {
   try {
     const cookieStore = await cookies();
-    return cookieStore.get(DEMO_USER_COOKIE)?.value ?? null;
+    // Only a cookie signed by this deployment names a sandbox; anything else
+    // (unsigned, tampered, or no AUTH_SECRET) is treated as no cookie.
+    return await verifyDemoUserCookie(
+      cookieStore.get(DEMO_USER_COOKIE)?.value,
+      getEnv().AUTH_SECRET,
+    );
   } catch {
     // cookies() throws outside a request scope; treat as no cookie.
     return null;

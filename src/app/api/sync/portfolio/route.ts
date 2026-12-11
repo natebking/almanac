@@ -12,6 +12,8 @@ import {
 import { applyPortfolioSyncSuccessParams } from "@/lib/sync/portfolio-sync-redirect";
 import { resolvePortfolioSourceConfig } from "@/lib/sync/source-config";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const user = await getAlphaUser();
   const env = getEnv();

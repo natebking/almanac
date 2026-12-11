@@ -9,6 +9,7 @@ type Fetcher = (input: string, init: RequestInit) => Promise<Response>;
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 const DEFAULT_MODEL = "gpt-5.5";
+const REQUEST_TIMEOUT_MS = 20_000;
 
 export function createOpenAIGroundedAssistantProvider(input: {
   apiKey: string;
@@ -26,6 +27,7 @@ export function createOpenAIGroundedAssistantProvider(input: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(buildResponsesRequestBody(providerInput, model)),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!response.ok) {

@@ -80,6 +80,7 @@ describe("createOpenAIGroundedAssistantProvider", () => {
         }),
       }),
     );
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(body.model).toBe("gpt-test");
     expect(body.store).toBe(false);
     expect(body.input[0].content).toContain(

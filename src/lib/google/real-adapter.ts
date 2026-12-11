@@ -16,7 +16,10 @@ import type {
   GoogleWorkspaceAdapter,
 } from "@/lib/google/types";
 import type { GoogleOAuthClient } from "@/lib/google/oauth";
-import { buildSourceCandidateQuery } from "@/lib/google/source-picker";
+import {
+  buildSourceCandidateQuery,
+  escapeDriveQueryValue,
+} from "@/lib/google/source-picker";
 import {
   GOOGLE_DOC_MIME_TYPE,
   MARKDOWN_MIME_TYPE,
@@ -96,7 +99,7 @@ export class RealGoogleWorkspaceAdapter implements GoogleWorkspaceAdapter {
   }> {
     const drive = google.drive({ auth: this.auth, version: "v3" });
     const response = await drive.files.list({
-      q: `'${input.folderId}' in parents and trashed = false`,
+      q: `'${escapeDriveQueryValue(input.folderId)}' in parents and trashed = false`,
       fields:
         "nextPageToken, files(id, name, mimeType, webViewLink, modifiedTime)",
       pageSize: 100,
