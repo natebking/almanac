@@ -93,7 +93,7 @@ const pillars: Pillar[] = [
     icon: Quote,
     eyebrow: "Trust the answer",
     title: "Answers it can't fake",
-    copy: "Ask about any property and get an answer drawn only from your indexed records. Every claim links to its source, and anything it can't ground, it refuses to invent.",
+    copy: "Ask about any property and get an answer drawn only from your indexed records. Every answer links back to the exact spreadsheet row or Drive file. If something isn't in your records, it says so.",
   },
   {
     icon: FileText,
@@ -106,7 +106,7 @@ const pillars: Pillar[] = [
 const privacyPoints = [
   {
     icon: Database,
-    title: "An index, not a second vault",
+    title: "Lightweight local index",
     copy: "Almanac stores spreadsheet rows and Drive metadata in a local cache it can rebuild any time. It never becomes a duplicate copy of your documents.",
   },
   {
@@ -161,8 +161,8 @@ export default function OpenSourceLandingPage() {
           </span>
           <h1>Property operations for teams already running on Google Drive.</h1>
           <p className="public-lede">
-            Almanac turns the Google Sheet and Drive folders you already use
-            into a property command center. It surfaces what needs attention,
+            Almanac puts a fast, searchable front end on top of the Google Sheet
+            and Drive folders you already use. It surfaces what needs attention,
             answers from your real records with citations, and never moves your
             files into another system.
           </p>
@@ -233,7 +233,7 @@ export default function OpenSourceLandingPage() {
 
       <section className="public-section public-photo-section">
         <div className="public-section-heading">
-          <h2>Every record starts with the property, not a folder tree.</h2>
+          <h2>Organized by property.</h2>
           <p>
             The demo portfolio uses safe sample records and sample exterior
             photos, so you can inspect the whole workflow without touching real
@@ -251,8 +251,8 @@ export default function OpenSourceLandingPage() {
         <div className="public-section-heading">
           <h2>Your files never leave Google Drive.</h2>
           <p>
-            The whole point of Almanac is to give your existing setup a
-            front end — not to ask you to trust a new document vault.
+            Almanac is a front end for the Drive setup you already trust, so you
+            never have to migrate your files.
           </p>
         </div>
         <div className="public-privacy-grid">
@@ -277,7 +277,7 @@ export default function OpenSourceLandingPage() {
             Almanac ships with a handoff guide written for coding assistants
             like Claude and Codex. Clone the repo, hand your assistant the
             guide, and let it stand up the local demo and walk you through
-            connecting Google — no migration project, no vendor lock-in.
+            connecting Google without migrating your files.
           </p>
           <a
             className="public-secondary-button"

@@ -28,15 +28,9 @@ npm run handoff:operator
 The archive is written under `build/almanac-self-host-handoff` and excludes
 secrets, local databases, `node_modules`, build output, and Vercel local state.
 
-## Open-Source Release Track
+## Public Landing Page
 
-The public name is `Almanac` (tagline "Property operations on Google Drive"),
-pending a final domain and trademark check. The public landing page lives at
-`/open-source`; it is separate from the authenticated app dashboard at `/`.
-
-See `docs/security-review.md` for scrub status, security controls, and release
-risks. Detailed release and market-positioning notes are kept in the operator's
-private working copy, not in the public repository.
+The public landing page lives at `/open-source`, separate from the authenticated app dashboard at `/`. See `docs/security-review.md` for scrub status and security controls.
 
 ## Alpha Scope
 
@@ -259,11 +253,8 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Database Note
 
 Prisma 7 is used with the official `@prisma/adapter-better-sqlite3` adapter for
-local SQLite and `@prisma/adapter-pg` for hosted Postgres. On this machine,
-Prisma's SQLite migrate/apply command returned a blank schema-engine error,
-while schema validation and SQL generation succeeded. The alpha therefore
-commits the generated SQLite migration SQL and applies it through `sqlite3` with
-`npm run db:init`.
+local SQLite and `@prisma/adapter-pg` for hosted Postgres. SQLite migrations are
+committed as plain SQL and applied through `sqlite3` with `npm run db:init`.
 
 Run the full local verification:
 
